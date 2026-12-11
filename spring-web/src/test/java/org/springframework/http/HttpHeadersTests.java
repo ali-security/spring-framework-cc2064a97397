@@ -192,9 +192,15 @@ public class HttpHeadersTests {
 	}
 
 	@Test
-	public void illegalETag() {
+	public void illegalETagWithoutQuotes() {
 		String eTag = "v2.6";
 		assertThatIllegalArgumentException().isThrownBy(() -> headers.setETag(eTag));
+	}
+
+	@Test
+	public void illegalWeakETagWithoutLeadingQuote() {
+		String etag = "W/v2.6\"";
+		assertThatIllegalArgumentException().isThrownBy(() -> headers.setETag(etag));
 	}
 
 	@Test
@@ -226,6 +232,26 @@ public class HttpHeadersTests {
 		headers.setIfNoneMatch(ifNoneMatch);
 		assertThat(headers.getIfNoneMatch().get(0)).as("Invalid If-None-Match header").isEqualTo(ifNoneMatch);
 		assertThat(headers.getFirst("If-None-Match")).as("Invalid If-None-Match header").isEqualTo("\"v2.6\"");
+	}
+
+	@Test
+	public void ifMatchParsedInLinearTime() {
+		char[] spaces = new char[100000];
+		Arrays.fill(spaces, ' ');
+		headers.set(HttpHeaders.IF_MATCH, new String(spaces) + "\"v2.6\"");
+		long start = System.nanoTime();
+		assertThat(headers.getIfMatch()).containsExactly("\"v2.6\"");
+		assertThat(System.nanoTime() - start).isLessThan(2_000_000_000L);
+	}
+
+	@Test
+	public void ifNoneMatchParsedInLinearTime() {
+		char[] spaces = new char[100000];
+		Arrays.fill(spaces, ' ');
+		headers.set(HttpHeaders.IF_NONE_MATCH, new String(spaces) + "x");
+		long start = System.nanoTime();
+		assertThatIllegalArgumentException().isThrownBy(headers::getIfNoneMatch);
+		assertThat(System.nanoTime() - start).isLessThan(2_000_000_000L);
 	}
 
 	@Test
