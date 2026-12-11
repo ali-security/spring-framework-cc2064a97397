@@ -219,6 +219,17 @@ class UriComponentsBuilderTests {
 		assertThat(resultIPv4compatible.getHost()).isEqualTo("[::192.168.1.1]");
 	}
 
+	@Test  // CVE-2024-22262
+	void fromUriStringWithBackslashBeforeAt() {
+		UriComponents result = UriComponentsBuilder.fromUriString("https://example.com\\@evil.com/path").build();
+		assertThat(result.getHost()).isEqualTo("example.com");
+		assertThat(result.getUserInfo()).isNull();
+
+		result = UriComponentsBuilder.fromHttpUrl("https://example.com\\@evil.com/path").build();
+		assertThat(result.getHost()).isEqualTo("example.com");
+		assertThat(result.getUserInfo()).isNull();
+	}
+
 	@Test  // SPR-11970
 	void fromUriStringNoPathWithReservedCharInQuery() {
 		UriComponents result = UriComponentsBuilder.fromUriString("https://example.com?foo=bar@baz").build();
